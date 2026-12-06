@@ -45,7 +45,7 @@ function addCw(){if(!D||!map.isStyleLoaded()||map.getSource('cw'))return;map.add
   map.addLayer({id:'cw1',type:'line',source:'cw',filter:['==',['get','t'],1],paint:{'line-color':dark?'#56B4E9':'#0072B2','line-width':['interpolate',['linear'],['zoom'],12,2,16,5],'line-dasharray':[2,1.2]}});
   map.addLayer({id:'cw2',type:'line',source:'cw',filter:['==',['get','t'],2],layout:{'line-cap':'round'},paint:{'line-color':dark?'#FFB547':'#B86E00','line-width':['interpolate',['linear'],['zoom'],12,2,16,5],'line-dasharray':[0.1,1.6]}})}
 function esp(){map.getStyle().layers.forEach(l=>{const tf=l.layout&&l.layout['text-field'];if(tf&&JSON.stringify(tf).includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:es'],['get','name']])})}
-map.on('style.load',()=>{esp();addCw()});map.on('idle',addCw);
+map.on('style.load',()=>{esp();addCw()});map.on('idle',()=>{if(JSON.stringify(map.getStyle().layers.map(l=>l.layout&&l.layout['text-field']||0)).includes('name_en'))esp();addCw()});
 let cur=1;
 const btns=document.getElementById('btns');
 OPTS.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.k+' · '+o.n;b.onclick=()=>pick(i);btns.appendChild(b)});
