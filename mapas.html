@@ -31,7 +31,7 @@ const OSM={version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreet
 const OPTS=[
  {k:'A',n:'Actual',s:OSM,d:'El mapa que tienes hoy (OpenStreetMap con colores apagados). Muestra casas y mucho detalle; en el iPhone se ve un poco borroso.'},
  {k:'B',n:'Simple claro',s:'https://tiles.openfreemap.org/styles/positron',d:'Gris claro y muy limpio, casi sin negocios ni casas. Las ciclovías resaltan mucho. Nítido.'},
- {k:'C',n:'Colores suaves',s:'https://tiles.openfreemap.org/styles/bright',d:'Calles blancas, parques verdes, agua celeste. Parecido a Google Maps pero más simple. Nítido.'},
+ {k:'C',n:'Colores suaves',s:'https://tiles.openfreemap.org/styles/bright',d:'Avenidas en amarillo, parques verdes y paraderos marcados. Más color, se ubica fácil. Nítido.'},
  {k:'D',n:'Detallado',s:'https://tiles.openfreemap.org/styles/liberty',d:'Estilo Google Maps con más detalle (nombres de lugares y edificios). Nítido.'},
  {k:'E',n:'Oscuro',s:'https://tiles.openfreemap.org/styles/dark',d:'Versión oscura y simple, para el modo noche. Nítido.'}];
 const map=new maplibregl.Map({container:'map',style:OPTS[1].s,center:[-77.0331,-12.0770],zoom:15,attributionControl:{compact:true}});
@@ -44,7 +44,8 @@ function addCw(){if(!D||!map.isStyleLoaded()||map.getSource('cw'))return;map.add
   map.addLayer({id:'cw0',type:'line',source:'cw',filter:['==',['get','t'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':dark?'#3DDC97':'#0B7A55','line-width':['interpolate',['linear'],['zoom'],12,2,16,5]}});
   map.addLayer({id:'cw1',type:'line',source:'cw',filter:['==',['get','t'],1],paint:{'line-color':dark?'#56B4E9':'#0072B2','line-width':['interpolate',['linear'],['zoom'],12,2,16,5],'line-dasharray':[2,1.2]}});
   map.addLayer({id:'cw2',type:'line',source:'cw',filter:['==',['get','t'],2],layout:{'line-cap':'round'},paint:{'line-color':dark?'#FFB547':'#B86E00','line-width':['interpolate',['linear'],['zoom'],12,2,16,5],'line-dasharray':[0.1,1.6]}})}
-map.on('style.load',addCw);map.on('idle',addCw);
+function esp(){map.getStyle().layers.forEach(l=>{const tf=l.layout&&l.layout['text-field'];if(tf&&JSON.stringify(tf).includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:es'],['get','name']])})}
+map.on('style.load',()=>{esp();addCw()});map.on('idle',addCw);
 let cur=1;
 const btns=document.getElementById('btns');
 OPTS.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.k+' · '+o.n;b.onclick=()=>pick(i);btns.appendChild(b)});
