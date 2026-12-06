@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prueba de mapas · Ciclovías Lima</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+html,body{margin:0;height:100%;font:15px/1.35 system-ui,-apple-system,sans-serif;background:#eee}
+#map{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 16px #0003;border-radius:16px 16px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);z-index:5}
+#bar h1{font-size:15px;margin:0 0 2px}
+#desc{font-size:13px;color:#555;margin:0 0 8px;min-height:34px}
+#btns{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#btns button{flex:none;height:46px;padding:0 14px;border-radius:12px;border:1px solid #ddd;background:#f3f1ec;font:600 15px system-ui,sans-serif;color:#111}
+#btns button.on{background:#1A73E8;border-color:#1A73E8;color:#fff}
+#tag{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;z-index:5;background:#111;color:#fff;font-weight:700;padding:6px 12px;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="tag">A</div>
+<div id="bar">
+  <h1 id="title">Prueba de mapas</h1>
+  <p id="desc">Toca cada opción y acércate o aléjate con dos dedos. Las líneas verdes, azules y naranjas son tus ciclovías.</p>
+  <div id="btns"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const OSM={version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap'}},layers:[{id:'osm',type:'raster',source:'osm',paint:{'raster-saturation':-0.65,'raster-contrast':-0.05}}]};
+const OPTS=[
+ {k:'A',n:'Actual',s:OSM,d:'El mapa que tienes hoy (OpenStreetMap con colores apagados). Muestra casas y mucho detalle; en el iPhone se ve un poco borroso.'},
+ {k:'B',n:'Simple claro',s:'https://tiles.openfreemap.org/styles/positron',d:'Gris claro y muy limpio, casi sin negocios ni casas. Las ciclovías resaltan mucho. Nítido.'},
+ {k:'C',n:'Colores suaves',s:'https://tiles.openfreemap.org/styles/bright',d:'Calles blancas, parques verdes, agua celeste. Parecido a Google Maps pero más simple. Nítido.'},
+ {k:'D',n:'Detallado',s:'https://tiles.openfreemap.org/styles/liberty',d:'Estilo Google Maps con más detalle (nombres de lugares y edificios). Nítido.'},
+ {k:'E',n:'Oscuro',s:'https://tiles.openfreemap.org/styles/dark',d:'Versión oscura y simple, para el modo noche. Nítido.'}];
+const map=new maplibregl.Map({container:'map',style:OPTS[1].s,center:[-77.0331,-12.0770],zoom:15,attributionControl:{compact:true}});
+let D=null;
+fetch('data.json').then(r=>r.json()).then(j=>{D=j;addCw()}).catch(()=>{});
+function dec(s,sc){const a=s.split(',').map(Number);const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/sc,y/sc])}return o}
+function cwGeo(){const f=[];D.w.forEach(w=>{w[4].split(';').forEach(sg=>{const c=dec(sg,1e5);if(c.length>1)f.push({type:'Feature',properties:{t:w[1]},geometry:{type:'LineString',coordinates:c}})})});return {type:'FeatureCollection',features:f}}
+function addCw(){if(!D||!map.isStyleLoaded()||map.getSource('cw'))return;map.addSource('cw',{type:'geojson',data:cwGeo()});
+  const dark=cur===4;
+  map.addLayer({id:'cw0',type:'line',source:'cw',filter:['==',['get','t'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':dark?'#3DDC97':'#0B7A55','line-width':['interpolate',['linear'],['zoom'],12,2,16,5]}});
+  map.addLayer({id:'cw1',type:'line',source:'cw',filter:['==',['get','t'],1],paint:{'line-color':dark?'#56B4E9':'#0072B2','line-width':['interpolate',['linear'],['zoom'],12,2,16,5],'line-dasharray':[2,1.2]}});
+  map.addLayer({id:'cw2',type:'line',source:'cw',filter:['==',['get','t'],2],layout:{'line-cap':'round'},paint:{'line-color':dark?'#FFB547':'#B86E00','line-width':['interpolate',['linear'],['zoom'],12,2,16,5],'line-dasharray':[0.1,1.6]}})}
+map.on('style.load',addCw);map.on('idle',addCw);
+let cur=1;
+const btns=document.getElementById('btns');
+OPTS.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.k+' · '+o.n;b.onclick=()=>pick(i);btns.appendChild(b)});
+function pick(i){cur=i;const o=OPTS[i];[...btns.children].forEach((b,j)=>b.classList.toggle('on',j===i));document.getElementById('tag').textContent=o.k;
+  document.getElementById('title').textContent=o.k+' · '+o.n;document.getElementById('desc').textContent=o.d;map.setStyle(o.s)}
+pick(1);
+</script>
+</body>
+</html>
